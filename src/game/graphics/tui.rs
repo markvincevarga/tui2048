@@ -74,7 +74,7 @@ pub fn draw(board: &Board, save_path: &Option<String>) -> std::io::Result<()> {
     let help_line = (row_count * tile_h + 2) as u16;
     queue!(stdout, cursor::MoveTo(0, help_line))?;
     if board.is_game_over() {
-        writeln!(stdout, "Game Over! Press 'q' to quit.")?;
+        writeln!(stdout, "Game Over! Press 'q' to quit or 'n' for new game.")?;
     } else if let Some(ref path) = save_path {
         writeln!(stdout, "Use arrows to move. 'q'=quit.")?;
         queue!(stdout, cursor::MoveTo(0, help_line + 1))?;
