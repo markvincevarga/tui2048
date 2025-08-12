@@ -4,16 +4,25 @@ use std::time::Duration;
 
 use crossterm::{
     cursor,
-    event::{self, Event, KeyCode, KeyEvent, KeyModifiers},
+    event::{self, Event, KeyCode, KeyEvent},
     execute, queue,
     terminal::{self, ClearType},
 };
 use rand::prelude::*;
+use serde::{Deserialize, Serialize};
+use std::env;
+use std::fs;
+
+#[derive(Serialize, Deserialize)]
+struct GameState {
+    board: [[u16; 4]; 4],
+}
 
 struct Game {
     board: [[u16; 4]; 4],
     running: bool,
     rng: ThreadRng,
+    save_path: Option<String>,
 }
 
 impl Game {
@@ -22,10 +31,43 @@ impl Game {
             board: [[0; 4]; 4],
             running: true,
             rng: rand::thread_rng(),
+            save_path: env::var("R2048_SAVE_PATH").ok(),
         };
-        game.spawn_tile();
-        game.spawn_tile();
+
+        let save_path = game.save_path.clone();
+        if let Some(ref path) = save_path {
+            if game.load_state(path) {
+                // loaded successfully
+            } else {
+                game.spawn_tile();
+                game.spawn_tile();
+                game.save_state(path);
+            }
+        } else {
+            game.spawn_tile();
+            game.spawn_tile();
+        }
         game
+    }
+
+    fn save_state(&self, path: &str) {
+        let state = GameState { board: self.board };
+        if let Ok(json) = serde_json::to_string(&state) {
+            if let Some(parent) = std::path::Path::new(path).parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let _ = fs::write(path, json);
+        }
+    }
+
+    fn load_state(&mut self, path: &str) -> bool {
+        if let Ok(data) = fs::read_to_string(path) {
+            if let Ok(state) = serde_json::from_str::<GameState>(&data) {
+                self.board = state.board;
+                return true;
+            }
+        }
+        false
     }
 
     fn draw(&self) -> std::io::Result<()> {
@@ -65,10 +107,16 @@ impl Game {
         queue!(stdout, cursor::MoveTo(0, help_line))?;
         if self.is_game_over() {
             writeln!(stdout, "Game Over! Press 'q' to quit.")?;
+        } else if let Some(ref path) = self.save_path {
+            writeln!(stdout, "Use arrows to move. 'q'=quit.")?;
+            queue!(stdout, cursor::MoveTo(0, help_line + 1))?;
+            writeln!(stdout, "Autosaving to: {}", path)?;
         } else {
+            writeln!(stdout, "Use arrows to move. 'q'=quit.")?;
+            queue!(stdout, cursor::MoveTo(0, help_line + 1))?;
             writeln!(
                 stdout,
-                "Use arrow keys to move. Press 'q' or Ctrl+C to quit."
+                "To enable autosave, set the environment variable R2048_SAVE_PATH to a file path."
             )?;
         }
         stdout.flush()?;
@@ -80,11 +128,25 @@ impl Game {
             if let KeyCode::Char('q') = key.code {
                 self.running = false;
             }
+            if key.code == KeyCode::Char('c')
+                && key
+                    .modifiers
+                    .contains(crossterm::event::KeyModifiers::CONTROL)
+            {
+                self.running = false;
+            }
             return;
         }
         let before = self.board;
         match key.code {
             KeyCode::Char('q') => self.running = false,
+            KeyCode::Char('c')
+                if key
+                    .modifiers
+                    .contains(crossterm::event::KeyModifiers::CONTROL) =>
+            {
+                self.running = false;
+            }
             KeyCode::Left => {
                 self.move_left();
             }
@@ -101,6 +163,9 @@ impl Game {
         }
         if self.board != before {
             self.spawn_tile();
+            if let Some(ref path) = self.save_path {
+                self.save_state(path);
+            }
         }
     }
 
@@ -226,11 +291,6 @@ fn main() -> std::io::Result<()> {
         if event::poll(Duration::from_millis(100))? {
             match event::read()? {
                 Event::Key(key) => {
-                    if key.code == KeyCode::Char('c')
-                        && key.modifiers.contains(KeyModifiers::CONTROL)
-                    {
-                        break 'mainloop;
-                    }
                     game.handle_input(key);
                     if !game.running {
                         break 'mainloop;
