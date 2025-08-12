@@ -35,18 +35,33 @@ impl Game {
             terminal::Clear(ClearType::All),
             cursor::MoveTo(0, 0)
         )?;
+        let board_top = 0;
+        let row_count = self.board.len();
+        let sep = "+----+----+----+----+\n";
+        queue!(stdout, cursor::MoveTo(0, board_top))?;
+        write!(stdout, "{}", sep)?;
         for (y, row) in self.board.iter().enumerate() {
-            queue!(stdout, cursor::MoveTo(0, y as u16))?;
+            // Print row
+            queue!(
+                stdout,
+                cursor::MoveTo(0, board_top as u16 + 1 + y as u16 * 2)
+            )?;
+            write!(stdout, "|")?;
             for &cell in row {
                 if cell == 0 {
-                    write!(stdout, ".    ")?;
+                    write!(stdout, "    |")?;
                 } else {
-                    write!(stdout, "{:<4} ", cell)?;
+                    write!(stdout, "{:^4}|", cell)?;
                 }
             }
             writeln!(stdout)?;
+            queue!(
+                stdout,
+                cursor::MoveTo(0, board_top as u16 + 2 + y as u16 * 2)
+            )?;
+            write!(stdout, "{}", sep)?;
         }
-        let help_line = self.board.len() as u16 + 1;
+        let help_line = (row_count * 2 + 2) as u16;
         queue!(stdout, cursor::MoveTo(0, help_line))?;
         if self.is_game_over() {
             writeln!(stdout, "Game Over! Press 'q' to quit.")?;
