@@ -54,7 +54,6 @@ pub fn draw(board: &Board, save_path: &Option<String>) -> std::io::Result<()> {
             queue!(stdout, SetBackgroundColor(bg), Print(num), ResetColor,)?;
         }
         writeln!(stdout)?;
-
         // Bottom line of the tile (blank, colored)
         queue!(
             stdout,
@@ -76,16 +75,28 @@ pub fn draw(board: &Board, save_path: &Option<String>) -> std::io::Result<()> {
     if board.is_game_over() {
         writeln!(stdout, "Game Over! Press 'q' to quit or 'n' for new game.")?;
     } else if let Some(ref path) = save_path {
-        writeln!(stdout, "Use arrows to move. 'q'=quit.")?;
+        writeln!(stdout, "Use arrows to move.")?;
         queue!(stdout, cursor::MoveTo(0, help_line + 1))?;
-        writeln!(stdout, "Autosaving to: {}", path)?;
+        writeln!(stdout, "'q'=quit.")?;
+        queue!(stdout, cursor::MoveTo(0, help_line + 2))?;
+        writeln!(stdout, "Autosaving to:")?;
+        queue!(stdout, cursor::MoveTo(0, help_line + 3))?;
+        writeln!(stdout, "{}", path)?;
     } else {
-        writeln!(stdout, "Use arrows to move. 'q'=quit.")?;
+        writeln!(stdout, "Use arrows to move.")?;
         queue!(stdout, cursor::MoveTo(0, help_line + 1))?;
-        writeln!(
-            stdout,
-            "To enable autosave, set the environment variable TUI2048_SAVE_PATH to a file path."
-        )?;
+        writeln!(stdout, "'q'=quit.")?;
+        queue!(stdout, cursor::MoveTo(0, help_line + 2))?;
+        let autosave_msg =
+            "To enable autosave, set the environment variable TUI2048_SAVE_PATH to a file path.";
+        let board_width = (row_count as usize) * (tile_w as usize);
+        let mut line_offset = 2;
+        for chunk in autosave_msg.as_bytes().chunks(board_width) {
+            let line = String::from_utf8_lossy(chunk);
+            queue!(stdout, cursor::MoveTo(0, help_line + line_offset))?;
+            writeln!(stdout, "{}", line)?;
+            line_offset += 1;
+        }
     }
     stdout.flush()?;
     Ok(())
