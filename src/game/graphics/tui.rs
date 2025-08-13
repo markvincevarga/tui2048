@@ -70,11 +70,12 @@ pub fn draw(board: &Board, save_path: &Option<String>) -> std::io::Result<()> {
         }
         writeln!(stdout)?;
     }
-    let help_line = (row_count * tile_h + 2) as u16;
-    queue!(stdout, cursor::MoveTo(0, help_line))?;
+    let help_line = board_top as u16 + (row_count as u16 - 1) * tile_h + 3;
     if board.is_game_over() {
+        queue!(stdout, cursor::MoveTo(0, help_line))?;
         writeln!(stdout, "Game Over! Press 'q' to quit or 'n' for new game.")?;
     } else if let Some(ref path) = save_path {
+        queue!(stdout, cursor::MoveTo(0, help_line))?;
         writeln!(stdout, "Use arrows to move.")?;
         queue!(stdout, cursor::MoveTo(0, help_line + 1))?;
         writeln!(stdout, "'q'=quit.")?;
@@ -83,10 +84,10 @@ pub fn draw(board: &Board, save_path: &Option<String>) -> std::io::Result<()> {
         queue!(stdout, cursor::MoveTo(0, help_line + 3))?;
         writeln!(stdout, "{}", path)?;
     } else {
+        queue!(stdout, cursor::MoveTo(0, help_line))?;
         writeln!(stdout, "Use arrows to move.")?;
         queue!(stdout, cursor::MoveTo(0, help_line + 1))?;
         writeln!(stdout, "'q'=quit.")?;
-        queue!(stdout, cursor::MoveTo(0, help_line + 2))?;
         let autosave_msg =
             "To enable autosave, set the environment variable TUI2048_SAVE_PATH to a file path.";
         let board_width = (row_count as usize) * (tile_w as usize);
