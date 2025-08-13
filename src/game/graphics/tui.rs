@@ -84,7 +84,7 @@ pub fn draw(board: &Board, save_path: &Option<String>) -> std::io::Result<()> {
         queue!(stdout, cursor::MoveTo(0, help_line + 1))?;
         writeln!(
             stdout,
-            "To enable autosave, set the environment variable R2048_SAVE_PATH to a file path."
+            "To enable autosave, set the environment variable TUI2048_SAVE_PATH to a file path."
         )?;
     }
     stdout.flush()?;

@@ -20,7 +20,7 @@ fn main() -> std::io::Result<()> {
     let mut stdout = io::stdout();
     execute!(stdout, terminal::EnterAlternateScreen, cursor::Hide)?;
 
-    let save_path = env::var("R2048_SAVE_PATH").ok();
+    let save_path = env::var("TUI2048_SAVE_PATH").ok();
     let mut rng = rand::thread_rng();
 
     let mut board = if let Some(ref path) = save_path {
