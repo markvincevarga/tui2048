@@ -107,11 +107,11 @@ pub fn draw(board: &Board, save_path: &Option<String>) -> std::io::Result<()> {
     if board.is_game_over() {
         let msg = "Game Over! Press 'q' to quit or 'n' for new game.";
         display_help_message(&mut stdout, msg, help_line, board_width)?;
-    } else if let Some(ref path) = save_path {
-        let msg = format!("Use arrows to move.\n'q'=quit.\nAutosaving to:\n{}", path);
+    } else if let Some(ref _path) = save_path {
+        let msg = "Use arrows to move.\n'q'=quit.\nAutosave: on";
         display_help_message(&mut stdout, &msg, help_line, board_width)?;
     } else {
-        let msg = "Use arrows to move.\n'q'=quit.\nTo enable autosave, set the environment variable TUI2048_SAVE_PATH to a file path.";
+        let msg = "Use arrows to move.\n'q'=quit.\nAutosave: off\nSet TUI2048_SAVE_PATH to save.";
         display_help_message(&mut stdout, msg, help_line, board_width)?;
     }
     stdout.flush()?;
