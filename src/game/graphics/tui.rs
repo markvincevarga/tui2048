@@ -7,6 +7,39 @@ use crossterm::{
     terminal::{self, ClearType},
 };
 
+fn display_help_message(
+    stdout: &mut io::Stdout,
+    message: &str,
+    start_line: u16,
+    board_width: usize,
+) -> std::io::Result<()> {
+    let mut line_offset = 0;
+    for raw_line in message.lines() {
+        let mut words = raw_line.trim_start().split_whitespace().peekable();
+        let mut current_line = String::new();
+        while let Some(word) = words.next() {
+            if current_line.is_empty() {
+                current_line.push_str(word);
+            } else if current_line.len() + 1 + word.len() <= board_width {
+                current_line.push(' ');
+                current_line.push_str(word);
+            } else {
+                queue!(stdout, cursor::MoveTo(0, start_line + line_offset))?;
+                writeln!(stdout, "{}", current_line)?;
+                line_offset += 1;
+                current_line.clear();
+                current_line.push_str(word);
+            }
+        }
+        if !current_line.is_empty() {
+            queue!(stdout, cursor::MoveTo(0, start_line + line_offset))?;
+            write!(stdout, "{}", current_line)?;
+            line_offset += 1;
+        }
+    }
+    Ok(())
+}
+
 pub fn draw(board: &Board, save_path: &Option<String>) -> std::io::Result<()> {
     let mut stdout = io::stdout();
     queue!(
@@ -19,7 +52,6 @@ pub fn draw(board: &Board, save_path: &Option<String>) -> std::io::Result<()> {
     let tile_w = 6;
     let tile_h = 3;
     for y in 0..4 {
-        // Top line of the tile (blank, colored)
         queue!(
             stdout,
             cursor::MoveTo(0, board_top as u16 + y as u16 * tile_h)
@@ -35,7 +67,6 @@ pub fn draw(board: &Board, save_path: &Option<String>) -> std::io::Result<()> {
         }
         writeln!(stdout)?;
 
-        // Middle line of the tile (number centered, colored)
         queue!(
             stdout,
             cursor::MoveTo(0, board_top as u16 + y as u16 * tile_h + 1)
@@ -54,7 +85,7 @@ pub fn draw(board: &Board, save_path: &Option<String>) -> std::io::Result<()> {
             queue!(stdout, SetBackgroundColor(bg), Print(num), ResetColor,)?;
         }
         writeln!(stdout)?;
-        // Bottom line of the tile (blank, colored)
+
         queue!(
             stdout,
             cursor::MoveTo(0, board_top as u16 + y as u16 * tile_h + 2)
@@ -71,33 +102,17 @@ pub fn draw(board: &Board, save_path: &Option<String>) -> std::io::Result<()> {
         writeln!(stdout)?;
     }
     let help_line = board_top as u16 + (row_count as u16 - 1) * tile_h + 3;
+    let board_width = (row_count as usize) * (tile_w as usize);
+
     if board.is_game_over() {
-        queue!(stdout, cursor::MoveTo(0, help_line))?;
-        writeln!(stdout, "Game Over! Press 'q' to quit or 'n' for new game.")?;
+        let msg = "Game Over! Press 'q' to quit or 'n' for new game.";
+        display_help_message(&mut stdout, msg, help_line, board_width)?;
     } else if let Some(ref path) = save_path {
-        queue!(stdout, cursor::MoveTo(0, help_line))?;
-        writeln!(stdout, "Use arrows to move.")?;
-        queue!(stdout, cursor::MoveTo(0, help_line + 1))?;
-        writeln!(stdout, "'q'=quit.")?;
-        queue!(stdout, cursor::MoveTo(0, help_line + 2))?;
-        writeln!(stdout, "Autosaving to:")?;
-        queue!(stdout, cursor::MoveTo(0, help_line + 3))?;
-        writeln!(stdout, "{}", path)?;
+        let msg = format!("Use arrows to move.\n'q'=quit.\nAutosaving to:\n{}", path);
+        display_help_message(&mut stdout, &msg, help_line, board_width)?;
     } else {
-        queue!(stdout, cursor::MoveTo(0, help_line))?;
-        writeln!(stdout, "Use arrows to move.")?;
-        queue!(stdout, cursor::MoveTo(0, help_line + 1))?;
-        writeln!(stdout, "'q'=quit.")?;
-        let autosave_msg =
-            "To enable autosave, set the environment variable TUI2048_SAVE_PATH to a file path.";
-        let board_width = (row_count as usize) * (tile_w as usize);
-        let mut line_offset = 2;
-        for chunk in autosave_msg.as_bytes().chunks(board_width) {
-            let line = String::from_utf8_lossy(chunk);
-            queue!(stdout, cursor::MoveTo(0, help_line + line_offset))?;
-            writeln!(stdout, "{}", line)?;
-            line_offset += 1;
-        }
+        let msg = "Use arrows to move.\n'q'=quit.\nTo enable autosave, set the environment variable TUI2048_SAVE_PATH to a file path.";
+        display_help_message(&mut stdout, msg, help_line, board_width)?;
     }
     stdout.flush()?;
     Ok(())
