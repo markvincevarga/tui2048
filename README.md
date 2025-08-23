@@ -4,6 +4,14 @@ A simple terminal-based version of the classic 2048 game, written in Rust. Use y
 
 ![gameplay image](assets/screenshot.png)
 
+To enable autosaving and loading, set the `TUI2048_SAVE_PATH` to a file path before starting the game. This file, as well as the directories in the path will be created if they do not exist.
+
+Example:
+
+```shell
+TUI2048_SAVE_PATH=~/.2048/save tui2048
+```
+
 ## Building and Running
 
 This project uses standard Rust tooling.
