@@ -11,36 +11,6 @@ pub fn handle_game_input(
     key: KeyEvent,
     rng: &mut rand::rngs::ThreadRng,
 ) -> GameInputResult {
-    if board.is_game_over() {
-        return match key.code {
-            KeyCode::Char('q') => GameInputResult {
-                quit: true,
-                board_changed: false,
-            },
-            KeyCode::Char('c')
-                if key
-                    .modifiers
-                    .contains(crossterm::event::KeyModifiers::CONTROL) =>
-            {
-                GameInputResult {
-                    quit: true,
-                    board_changed: false,
-                }
-            }
-            KeyCode::Char('n') => {
-                board.clear();
-                board.initialize(rng);
-                GameInputResult {
-                    quit: false,
-                    board_changed: true,
-                }
-            }
-            _ => GameInputResult {
-                quit: false,
-                board_changed: false,
-            },
-        };
-    }
     let before = board.0;
     match key.code {
         KeyCode::Char('q') => {
@@ -59,16 +29,24 @@ pub fn handle_game_input(
                 board_changed: false,
             };
         }
-        KeyCode::Left => {
+        KeyCode::Char('n') if board.is_game_over() => {
+            board.clear();
+            board.initialize(rng);
+            return GameInputResult {
+                quit: false,
+                board_changed: true,
+            };
+        }
+        KeyCode::Left if !board.is_game_over() => {
             board.move_left();
         }
-        KeyCode::Right => {
+        KeyCode::Right if !board.is_game_over() => {
             board.move_right();
         }
-        KeyCode::Up => {
+        KeyCode::Up if !board.is_game_over() => {
             board.move_up();
         }
-        KeyCode::Down => {
+        KeyCode::Down if !board.is_game_over() => {
             board.move_down();
         }
         _ => {}
