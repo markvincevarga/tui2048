@@ -44,27 +44,6 @@ fn main() -> std::io::Result<()> {
         if event::poll(Duration::from_millis(100))? {
             match event::read()? {
                 Event::Key(key) => {
-                    if board.is_game_over() {
-                        match key.code {
-                            crossterm::event::KeyCode::Char('q') => break 'mainloop,
-                            crossterm::event::KeyCode::Char('n') => {
-                                board = Board::new();
-                                board.initialize(&mut rng);
-                                draw(&board, &save_path)?;
-                                continue;
-                            }
-                            crossterm::event::KeyCode::Char('c')
-                                if key
-                                    .modifiers
-                                    .contains(crossterm::event::KeyModifiers::CONTROL) =>
-                            {
-                                break 'mainloop;
-                            }
-                            _ => {}
-                        }
-                        draw(&board, &save_path)?;
-                        continue;
-                    }
                     let result = game::control::handle_game_input(&mut board, key, &mut rng);
                     if result.quit {
                         break 'mainloop;

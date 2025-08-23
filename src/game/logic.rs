@@ -9,6 +9,10 @@ impl Board {
         Board([[0; 4]; 4])
     }
 
+    pub fn clear(&mut self) {
+        self.0 = [[0; 4]; 4];
+    }
+
     pub fn initialize(&mut self, rng: &mut ThreadRng) {
         self.spawn_tile(rng);
         self.spawn_tile(rng);

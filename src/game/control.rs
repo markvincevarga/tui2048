@@ -12,29 +12,36 @@ pub fn handle_game_input(
     rng: &mut rand::rngs::ThreadRng,
 ) -> GameInputResult {
     if board.is_game_over() {
-        if let KeyCode::Char('q') = key.code {
-            return GameInputResult {
+        return match key.code {
+            KeyCode::Char('q') => GameInputResult {
                 quit: true,
                 board_changed: false,
-            };
-        }
-        if key.code == KeyCode::Char('c')
-            && key
-                .modifiers
-                .contains(crossterm::event::KeyModifiers::CONTROL)
-        {
-            return GameInputResult {
-                quit: true,
+            },
+            KeyCode::Char('c')
+                if key
+                    .modifiers
+                    .contains(crossterm::event::KeyModifiers::CONTROL) =>
+            {
+                GameInputResult {
+                    quit: true,
+                    board_changed: false,
+                }
+            }
+            KeyCode::Char('n') => {
+                board.clear();
+                board.initialize(rng);
+                GameInputResult {
+                    quit: false,
+                    board_changed: true,
+                }
+            }
+            _ => GameInputResult {
+                quit: false,
                 board_changed: false,
-            };
-        }
-        return GameInputResult {
-            quit: false,
-            board_changed: false,
+            },
         };
     }
     let before = board.0;
-    let mut moved = false;
     match key.code {
         KeyCode::Char('q') => {
             return GameInputResult {
@@ -66,6 +73,7 @@ pub fn handle_game_input(
         }
         _ => {}
     }
+    let mut moved = false;
     if board.0 != before {
         board.spawn_tile(rng);
         moved = true;
