@@ -62,6 +62,10 @@ fn main() -> std::io::Result<()> {
 
     execute!(stdout, terminal::LeaveAlternateScreen, cursor::Show)?;
     terminal::disable_raw_mode()?;
-    println!("Goodbye!");
+    if let Some(path) = save_path {
+        println!("Game saved to {path}.")
+    } else {
+        println!("Game not saved. Set TUI2048_SAVE_PATH to autosave.");
+    }
     exit(0);
 }
