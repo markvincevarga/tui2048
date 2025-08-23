@@ -11,9 +11,9 @@ use crossterm::{
 
 mod game;
 
-use game::graphics::tui::draw;
 use game::loadsave::{load_state, save_state, GameState};
 use game::logic::Board;
+use game::tui::draw;
 
 fn main() -> std::io::Result<()> {
     terminal::enable_raw_mode()?;
