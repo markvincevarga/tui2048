@@ -1,4 +1,4 @@
-# 2048
+# TUI-2048
 
 A simple terminal-based version of the classic 2048 game, written in Rust. Use your arrow keys to slide and combine tiles. The goal is to reach the 2048 tile!
 
